@@ -1,0 +1,110 @@
+:root{--bw:min(92vw,430px);--gold:#c9a24a;--gold2:#e8c875;--ink:#26406a;--sky:#bfe3fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e6f4ff;color:var(--ink);font-family:'Nunito','Trebuchet MS',sans-serif;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto;overflow:hidden}
+
+/* Écrans : l'image PNG est optionnelle, le dégradé ciel/blanc/doré sert de secours */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  background:var(--bg) center/cover no-repeat,linear-gradient(180deg,#f4fbff 0%,#cfeafb 55%,#fff6dc 100%)}
+.screen.show{display:flex}
+#home{--bg:url(assets/bg/home.png)}
+#game{--bg:url(assets/bg/game.png)}
+#wardrobe{--bg:url(assets/bg/wardrobe.png)}
+#ball{--bg:url(assets/bg/ball.png);justify-content:flex-end}
+
+h1{margin:6px 0 0;text-align:center;font:700 44px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.5px;color:var(--ink)}
+h1 small{display:block;font-size:30px;color:var(--gold);font-style:italic}
+h2{margin:0;font:700 24px 'Cormorant Garamond',Georgia,serif}
+.sub{margin:0;opacity:.8;text-align:center;font-size:14px}
+.coins{background:#ffffffcc;border:1.5px solid var(--gold2);padding:5px 12px;border-radius:20px}
+
+.btn{border:1.5px solid var(--gold2);border-radius:16px;padding:12px 18px;background:#ffffffd9;font-weight:800;box-shadow:0 2px 8px #4a90c533}
+.btn.gold,#continue,#wBtn{background:linear-gradient(180deg,#fff0bd,#e2b657);border-color:var(--gold)}
+#continue{width:100%}#wBtn{width:100%}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn:active,.lvl:active{transform:scale(.96)}
+.link{background:none;border:0;opacity:.6;font-size:12px;text-decoration:underline}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.icon{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--gold2);background:#ffffffd9;font-size:20px}
+.hide{display:none!important}
+
+/* Parcours : crush -> habillage -> ... -> bal */
+#levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:auto 0}
+.lvl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border:1.5px solid var(--gold2);border-radius:18px;background:#ffffffbf}
+.lvl span{font-size:26px;line-height:1.2}
+.lvl em{font-style:normal;font-size:12px;font-weight:800}
+.lvl.now{border-color:var(--gold);background:#fff;box-shadow:0 0 0 3px #e8c87588}
+.lvl:disabled{opacity:.4;pointer-events:none}
+.ballnode{grid-column:1/-1}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+#goals{display:flex;gap:8px}
+.goal{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:14px;background:#ffffffd9;border:1.5px solid var(--gold2);font-size:20px}
+.moves{display:flex;flex-direction:column;align-items:center;font-size:11px;min-width:50px}
+.moves b{font-size:24px;color:var(--gold)}
+
+/* Plateau */
+#board{position:relative;width:var(--bw);aspect-ratio:1;margin-top:auto;touch-action:none;border-radius:20px;background:#ffffffa6;border:2px solid var(--gold2);box-shadow:0 4px 18px #4a90c540}
+#game .sub{margin-bottom:auto}
+.piece{position:absolute;left:0;top:0;width:calc(100%/7);height:calc(100%/7);padding:7%;
+  display:flex;align-items:center;justify-content:center;font-size:calc(var(--bw)/7*.52);
+  background-clip:content-box;border-radius:50%;transition:transform .28s cubic-bezier(.4,.1,.6,1),opacity .25s,scale .25s}
+.piece.t0{background-color:#5ec8f2;background-image:radial-gradient(circle at 35% 30%,#fff,#5ec8f2 55%,#2a7fc4)}
+.piece.t1{background-color:#f58ab8;background-image:radial-gradient(circle at 35% 30%,#fff,#f58ab8 55%,#c74a86)}
+.piece.t2{background-color:#8fdc8a;background-image:radial-gradient(circle at 35% 30%,#fff,#8fdc8a 55%,#3f9a4e)}
+.piece.t3{background-color:#a98bf0;background-image:radial-gradient(circle at 35% 30%,#fff,#a98bf0 55%,#6540b8)}
+.piece.ok{background:none}
+.piece.ok>i{display:none}
+.piece img,.sp img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.piece.sel{scale:1.14;filter:drop-shadow(0 0 8px var(--gold))}
+.piece.pop{opacity:0;scale:.2}
+.sp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--bw)/7*.42);text-decoration:none;filter:drop-shadow(0 0 6px var(--gold));animation:glow 1.2s ease-in-out infinite alternate}
+.sp.ok>i{display:none}
+.sp.wand-v>i{display:inline-block;rotate:90deg}
+@keyframes glow{to{filter:drop-shadow(0 0 12px #fff)}}
+
+/* Personnage : tous les calques font 600×900 et se superposent */
+.char{position:relative;height:min(42vh,420px);aspect-ratio:2/3;flex:none}
+.char.big{height:min(70vh,720px)}
+.layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
+.ph{position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed #26406a66;border-radius:18px;background:#ffffff66;text-align:center;font-size:52px;padding:8px}
+.ph small{font-size:11px;opacity:.8}
+.hasBody .ph{display:none}
+
+/* Garde-robe */
+#tabs{display:flex;gap:6px;width:100%}
+#tabs button{flex:1;padding:8px 2px;border:1.5px solid var(--gold2);border-radius:12px;background:#ffffffc4;font-size:11px}
+#tabs button.on{background:linear-gradient(180deg,#fff0bd,#e2b657);font-weight:800}
+#tabs button:disabled{opacity:.4}
+#items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;min-height:118px}
+.item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:2px solid transparent;border-radius:16px;background:#ffffffcc;font-size:11px}
+.item.on{border-color:var(--gold);background:#fff4d2}
+.item b{font-size:12px;color:#a07a24}
+.ic{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:30px;border:1px dashed #26406a55;border-radius:12px}
+.ic.ok{border:0}.ic.ok>i{display:none}.ic img{width:100%;height:100%;object-fit:contain}
+
+/* Fenêtre et toast */
+#modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#26406a88}
+.card{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:min(86vw,340px);padding:22px;text-align:center;border-radius:24px;
+  background:linear-gradient(170deg,#fff,#e1f2ff);border:2px solid var(--gold)}
+.card h2{font-size:32px;color:var(--gold)}.card p{margin:0}
+#toast{position:fixed;left:50%;bottom:90px;z-index:30;translate:-50% 20px;padding:10px 16px;border-radius:20px;background:#26406af2;color:#fff;opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;translate:-50% 0}
+@media (prefers-reduced-motion:reduce){.piece{transition:none}.sp{animation:none}}
+
+/* Barre accueil, langue, personnage */
+.topbar{display:flex;justify-content:space-between;align-items:center;width:100%}
+.lang{border:1.5px solid var(--gold2);border-radius:20px;background:#ffffffd9;padding:8px 12px;font-weight:800;font-size:13px}
+.lang span{opacity:.45}.lang span.on{opacity:1;color:#a07a24}
+.opt{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;font-size:13px;font-weight:800}
+.chips{display:flex;gap:10px;justify-content:center}
+.chip{padding:8px 16px;border:2px solid var(--gold2);border-radius:16px;background:#ffffffc4;font-weight:800}
+.chip.on{border-color:var(--gold);background:#fff4d2}
+.dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--gold2)}
+.dot.on{box-shadow:0 0 0 4px var(--gold)}
+#setup .char{height:min(38vh,380px)}
