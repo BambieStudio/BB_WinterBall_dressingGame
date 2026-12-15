@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Beauxbâtons Crush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- Accueil + carte des niveaux -->
+  <section id="home" class="screen show">
+    <h1>Beauxbâtons<small>Crush</small></h1>
+    <p class="sub" data-i18n="sub">Prépare ta tenue pour le grand bal</p>
+    <div class="topbar"><div class="coins">🪙 <b class="coinCount">0</b></div><button class="lang" aria-label="Language"></button></div>
+    <div id="levels"></div>
+    <button class="btn gold" id="continue">Continuer</button>
+    <button class="link" id="reset" data-i18n="reset">Recommencer à zéro</button>
+  </section>
+
+  <!-- Jeu match-3 -->
+  <section id="game" class="screen">
+    <header class="hud">
+      <button class="icon" id="gBack" aria-label="Retour">←</button>
+      <div id="goals"></div>
+      <div class="moves"><span data-i18n="moves">Coups</span><b id="moves">0</b></div>
+    </header>
+    <div id="board"></div>
+    <p id="lvlName" class="sub"></p>
+  </section>
+
+  <!-- Garde-robe -->
+  <section id="wardrobe" class="screen">
+    <header class="hud">
+      <button class="icon" data-go="home" aria-label="Retour">←</button>
+      <h2 data-i18n="wardrobe">Garde-robe</h2>
+      <div class="coins">🪙 <b class="coinCount">0</b></div>
+    </header>
+    <div id="wPreview" class="char"></div>
+    <nav id="tabs"></nav>
+    <div id="items"></div>
+    <button class="btn gold" id="wBtn">Continuer</button>
+  </section>
+
+  <!-- Bal final -->
+  <section id="ball" class="screen">
+    <div id="bPreview" class="char big"></div>
+    <h2 data-i18n="elegant">Quelle élégance !</h2>
+    <div class="row">
+      <button class="btn" data-go="wardrobe" data-i18n="change">Changer de tenue</button>
+      <button class="btn gold" id="replay" data-i18n="replay">Rejouer</button>
+    </div>
+  </section>
+
+  <!-- Personnage : style, peau, langue -->
+  <section id="setup" class="screen">
+    <header class="hud">
+      <h2 data-i18n="setup">Mon personnage</h2>
+      <button class="lang" aria-label="Language"></button>
+    </header>
+    <div id="sPreview" class="char"></div>
+    <div class="opt"><span data-i18n="style">Style</span><div id="gOpts" class="chips"></div></div>
+    <div class="opt"><span data-i18n="skin">Peau</span><div id="kOpts" class="chips"></div></div>
+    <p class="sub" data-i18n="final">Ce choix est définitif pour cette partie</p>
+    <button class="btn gold" id="sDone" data-i18n="start">Commencer</button>
+  </section>
+
+</main>
+
+<div id="modal" class="hide"><div class="card"></div></div>
+<script src="script.js"></script>
+</body>
+</html>
