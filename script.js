@@ -9,28 +9,41 @@
    assets/icons/f/hair_1..3.png, dress_1..3.png ... (idem)          -> 200×200 (miniatures boutique)
       (astuce : assets/icons/hair_1.png sans dossier f/m sert d'icône commune si l'icône par style manque)
    assets/bg/home.png, game.png, wardrobe.png, ball.png             -> 750×1334
+   assets/video/ball_intro.mp4                                      -> vidéo de 5 s, verticale 9:16 (ex. 720×1280), MP4 H.264 léger (< 3 Mo)
    Textes : tout est dans le dictionnaire T et dans ITEMS / CATN (français puis anglais)
    ========================================= */
 
 const N = 7, SAVE = 'beauxbatons-crush-v2';
 const TYPES = [{n:'crystal',e:'💎'},{n:'potion',e:'🧪'},{n:'plant',e:'🌿'},{n:'cauldron',e:'🫕'}];
 const SP = {'wand-h':{n:'wand',e:'🪄'},'wand-v':{n:'wand',e:'🪄'},bomb:{n:'bomb',e:'💥'},star:{n:'star',e:'🌟'}};
-const CATS = [{k:'hair',e:'💇‍♀️'},{k:'dress',e:'👗'},{k:'shoes',e:'👠'},{k:'acc',e:'👑'}];
+const CATS = [
+  {k:'hair', e:{f:'💇‍♀️', m:'💇‍♂️'}}, {k:'dress', e:{f:'👗', m:'🤵'}},
+  {k:'shoes', e:{f:'👠', m:'👞'}},    {k:'acc', e:{f:'👑', m:'🎩'}}
+];
 const CATN = {hair:['Cheveux','Hair'], shoes:['Chaussures','Shoes'], acc:['Accessoire','Accessory']};
-const ITEMS = {  // [français, anglais]
-  hair:[['Chignon argenté','Tresse royale','Boucles ondulées'],['Silver bun','Royal braid','Wavy curls']],
-  dress:[['Bleu nuit','Rose poudré','Lavande étoilée'],['Midnight blue','Powder pink','Starry lavender']],
-  shoes:[['Escarpins cristal','Ballerines satin','Bottines argentées'],['Crystal heels','Satin flats','Silver boots']],
-  acc:[['Diadème','Collier de lune','Éventail'],['Tiara','Moon necklace','Fan']]
+// Les tenues sont différentes pour chaque style : ITEMS[style][catégorie] = [noms FR, noms EN]
+const ITEMS = {
+  f:{
+    hair:[['Chignon argenté','Tresse royale','Boucles ondulées'],['Silver bun','Royal braid','Wavy curls']],
+    dress:[['Bleu nuit','Rose poudré','Lavande étoilée'],['Midnight blue','Powder pink','Starry lavender']],
+    shoes:[['Escarpins cristal','Ballerines satin','Bottines argentées'],['Crystal heels','Satin flats','Silver boots']],
+    acc:[['Diadème','Collier de lune','Éventail'],['Tiara','Moon necklace','Fan']]
+  },
+  m:{
+    hair:[['Mèches en arrière','Boucles folles','Catogan argenté'],['Slicked-back locks','Wild curls','Silver low ponytail']],
+    dress:[['Costume bleu nuit','Costume blanc nacré','Redingote étoilée'],['Midnight blue suit','Pearl white suit','Starry frock coat']],
+    shoes:[['Bottines cristal','Mocassins satin','Bottes argentées'],['Crystal ankle boots','Satin loafers','Silver boots']],
+    acc:[['Canne argentée','Chapeau étoilé','Haut-de-forme bleu'],['Silver cane','Starry hat','Blue top hat']]
+  }
 };
 const SKINS = ['light', 'tan', 'dark'], SKIN_COL = ['#f6dcc8', '#c99a6b', '#6a4328'];
-const PRICES = [40, 70, 100];
+const PRICES = [30, 60, 90];   // le 1er gain d'un niveau (100 minimum) couvre toujours l'habit le plus cher
 // goals : t = type à collecter (0 cristal, 1 potion, 2 plante, 3 chaudron), n = quantité
-const LEVELS = [
-  {moves:18, goals:[{t:0,n:12}]},
-  {moves:18, goals:[{t:1,n:14}]},
-  {moves:20, goals:[{t:2,n:16}]},
-  {moves:22, goals:[{t:0,n:10},{t:3,n:12}]}
+const LEVELS = [   // niveaux de plus en plus difficiles : peu de coups, objectifs élevés
+  {moves:10, goals:[{t:0,n:26}]},
+  {moves:10, goals:[{t:1,n:30}]},
+  {moves:10, goals:[{t:2,n:32}]},
+  {moves:11, goals:[{t:0,n:22},{t:3,n:24}]}
 ];
 
 /* ---------- Sauvegarde ---------- */
@@ -60,13 +73,14 @@ const T = {
   shuffle:['Mélange magique ✨','Magic shuffle ✨'], win:['Bravo !','Well done!'],
   unlocked:[c => `${c} débloqué : va l'essayer !`, c => `${c} unlocked: go try it on!`],
   noMoves:['Plus de coups','Out of moves'], again:['Retente ta chance !','Try again!'], retry:['Réessayer','Retry'],
-  erase:['Effacer toute la progression ?','Erase all progress?']
+  erase:['Effacer toute la progression ?','Erase all progress?'],
+  cine:['Le bal commence…','The ball begins…'], skip:['Passer','Skip']
 };
 const LG = () => S.lang === 'en' ? 1 : 0;
 const t = (k, ...a) => { const v = T[k][LG()]; return typeof v === 'function' ? v(...a) : v; };
 const catName = k => (k === 'dress' ? (S.gender === 'm' ? ['Costume','Suit'] : ['Robe','Dress']) : CATN[k])[LG()];
-const catE = c => c.k === 'dress' && S.gender === 'm' ? '🤵' : c.e;
-const itemName = (k, j) => ITEMS[k][LG()][j];
+const catE = c => c.e[S.gender];
+const itemName = (k, j) => ITEMS[S.gender][k][LG()][j];
 
 /* ---------- Utilitaires ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -101,6 +115,27 @@ function show(id) {
   if (id === 'setup') renderSetup();
 }
 // Nouvelle partie : tout est remis à zéro (sauf la langue) et on revient au choix du personnage
+/* ---------- Cinématique avant le bal (une seule fois par partie) ---------- */
+function goBall() {
+  if (!allDone()) return toast(t('needAll'));
+  if (S.cine) return show('ball');
+  S.cine = true; save(); playCinema();
+}
+function playCinema() {
+  const v = $('#cineVideo'), box = $('#cinema'); let over = false, timer;
+  box.classList.remove('nov'); show('cinema');
+  const finish = () => {
+    if (over) return; over = true; clearTimeout(timer);
+    v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load();
+    show('ball'); const c = $('#bPreview'); c.classList.remove('reveal'); void c.offsetWidth; c.classList.add('reveal');
+  };
+  // Si la vidéo est absente ou illisible : petite animation de secours de 3,5 s
+  const fallback = () => { if (over) return; box.classList.add('nov'); clearTimeout(timer); timer = setTimeout(finish, 3500); };
+  v.onended = finish; v.onerror = fallback; $('#skip').onclick = finish;
+  v.src = 'assets/video/ball_intro.mp4';
+  const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(fallback); });
+  timer = setTimeout(finish, 12000);   // sécurité
+}
 function newGame() { S = Object.assign(fresh(), {lang:S.lang}); save(); show('setup'); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
 const coinsUI = () => document.querySelectorAll('.coinCount').forEach(e => e.textContent = S.coins);
@@ -113,7 +148,7 @@ function next() {
     if (!S.done[i]) return {k:'c', i, l:t('play', i + 1), f:() => startLevel(i)};
     if (!dressed(i)) return {k:'d', i, l:t('pick', catName(CATS[i].k).toLowerCase()), f:() => { tab = i; show('wardrobe'); }};
   }
-  return {k:'b', l:t('goBall'), f:() => show('ball')};
+  return {k:'b', l:t('goBall'), f:() => goBall()};
 }
 function renderHome() {
   coinsUI();
@@ -127,7 +162,7 @@ function renderHome() {
     node('🎮', `Crush ${i + 1}`, S.done[i] ? 'done' : (i === 0 || dressed(i - 1)) ? 'open' : 'lock', n.k === 'c' && n.i === i, () => startLevel(i));
     node(catE(c), catName(c.k), dressed(i) ? 'done' : S.done[i] ? 'open' : 'lock', n.k === 'd' && n.i === i, () => { tab = i; show('wardrobe'); });
   });
-  node('🎀', t('ball'), allDone() ? 'open' : 'lock', n.k === 'b', () => show('ball'), 'ballnode');
+  node('🎀', t('ball'), allDone() ? 'open' : 'lock', n.k === 'b', () => goBall(), 'ballnode');
   const b = $('#continue'); b.textContent = n.l; b.onclick = n.f;
 }
 function updWBtn() {
@@ -350,7 +385,9 @@ function tap(p) {
 /* Fin de niveau */
 function win() {
   G.over = true;
-  const first = !S.done[cur], gain = (first ? 100 : 40) + G.moves * 5;
+  const first = !S.done[cur], need = Math.max(...PRICES);
+  let gain = (first ? 100 : 40) + G.moves * 5;
+  if (first && S.coins + gain < need) gain = need - S.coins;   // garantie : on peut toujours acheter un habit après le niveau
   S.coins += gain; S.done[cur] = true; save();
   modal(`<h2>${t('win')}</h2><p>+${gain} 🪙</p>${first ? `<p>${t('unlocked', catName(CATS[cur].k))}</p>` : ''}`, [
     [t('wardrobe'), () => { tab = cur; show('wardrobe'); }],
