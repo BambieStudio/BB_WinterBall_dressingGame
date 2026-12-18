@@ -1,7 +1,7 @@
 /* ============ BEAUXBÂTONS CRUSH ============
    IMAGES PNG TRANSPARENTES À AJOUTER (toutes optionnelles : un visuel de secours s'affiche sinon)
    assets/pieces/crystal.png, potion.png, plant.png, cauldron.png   -> 128×128
-   assets/bonus/wand.png, bomb.png, star.png                        -> 128×128 (posé PAR-DESSUS la pièce)
+   assets/bonus/bomb.png                                            -> 128×128 (posé PAR-DESSUS la pièce)
    Pour chaque style  f (féminin)  et  m (masculin) :
    assets/character/f/body_light.png, body_tan.png, body_dark.png   -> 600×900 (les 3 peaux)
    assets/character/f/hair_1..3.png, dress_1..3.png,
@@ -15,7 +15,7 @@
 
 const N = 7, SAVE = 'beauxbatons-crush-v2';
 const TYPES = [{n:'crystal',e:'💎'},{n:'potion',e:'🧪'},{n:'plant',e:'🌿'},{n:'cauldron',e:'🫕'}];
-const SP = {'wand-h':{n:'wand',e:'🪄'},'wand-v':{n:'wand',e:'🪄'},bomb:{n:'bomb',e:'💥'},star:{n:'star',e:'🌟'}};
+const BOMB = {n:'bomb', e:'💥'};   // le seul bonus du jeu
 const CATS = [
   {k:'hair', e:{f:'💇‍♀️', m:'💇‍♂️'}}, {k:'dress', e:{f:'👗', m:'🤵'}},
   {k:'shoes', e:{f:'👠', m:'👞'}},    {k:'acc', e:{f:'👑', m:'🎩'}}
@@ -39,11 +39,11 @@ const ITEMS = {
 const SKINS = ['light', 'tan', 'dark'], SKIN_COL = ['#f6dcc8', '#c99a6b', '#6a4328'];
 const PRICES = [30, 60, 90];   // le 1er gain d'un niveau (100 minimum) couvre toujours l'habit le plus cher
 // goals : t = type à collecter (0 cristal, 1 potion, 2 plante, 3 chaudron), n = quantité
-const LEVELS = [   // niveaux de plus en plus difficiles : peu de coups, objectifs élevés
-  {moves:10, goals:[{t:0,n:26}]},
-  {moves:10, goals:[{t:1,n:30}]},
-  {moves:10, goals:[{t:2,n:32}]},
-  {moves:11, goals:[{t:0,n:22},{t:3,n:24}]}
+const LEVELS = [   // plus de coups et des objectifs plus bas : le jeu est nettement plus accessible
+  {moves:14, goals:[{t:0,n:20}]},
+  {moves:14, goals:[{t:1,n:22}]},
+  {moves:14, goals:[{t:2,n:24}]},
+  {moves:15, goals:[{t:0,n:14},{t:3,n:14}]}
 ];
 
 /* ---------- Sauvegarde ---------- */
@@ -114,7 +114,6 @@ function show(id) {
   if (id === 'ball') renderChar($('#bPreview'));
   if (id === 'setup') renderSetup();
 }
-// Nouvelle partie : tout est remis à zéro (sauf la langue) et on revient au choix du personnage
 /* ---------- Cinématique avant le bal (une seule fois par partie) ---------- */
 function goBall() {
   if (!allDone()) return toast(t('needAll'));
@@ -136,6 +135,7 @@ function playCinema() {
   const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(fallback); });
   timer = setTimeout(finish, 12000);   // sécurité
 }
+// Nouvelle partie : tout est remis à zéro (sauf la langue) et on revient au choix du personnage
 function newGame() { S = Object.assign(fresh(), {lang:S.lang}); save(); show('setup'); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
 const coinsUI = () => document.querySelectorAll('.coinCount').forEach(e => e.textContent = S.coins);
@@ -154,12 +154,12 @@ function renderHome() {
   coinsUI();
   const n = next(), L = $('#levels'); L.innerHTML = '';
   const node = (ic, txt, st, now, fn, cls = '') => {
-    const b = document.createElement('button'); b.className = 'lvl ' + cls + (now ? ' now' : '');
-    b.disabled = st === 'lock'; b.innerHTML = `<span>${st === 'done' ? '⭐' : ic}</span><em>${txt}</em>`;
+    const b = document.createElement('button'); b.className = 'lvl ' + cls + (now ? ' now' : '') + (st === 'done' ? ' fin' : '');
+    b.disabled = st === 'lock'; b.innerHTML = `<span>${st === 'done' ? '✦' : ic}</span><em>${txt}</em>`;
     b.onclick = fn; L.appendChild(b);
   };
   CATS.forEach((c, i) => {
-    node('🎮', `Crush ${i + 1}`, S.done[i] ? 'done' : (i === 0 || dressed(i - 1)) ? 'open' : 'lock', n.k === 'c' && n.i === i, () => startLevel(i));
+    node('◈', `Crush ${i + 1}`, S.done[i] ? 'done' : (i === 0 || dressed(i - 1)) ? 'open' : 'lock', n.k === 'c' && n.i === i, () => startLevel(i));
     node(catE(c), catName(c.k), dressed(i) ? 'done' : S.done[i] ? 'open' : 'lock', n.k === 'd' && n.i === i, () => { tab = i; show('wardrobe'); });
   });
   node('🎀', t('ball'), allDone() ? 'open' : 'lock', n.k === 'b', () => goBall(), 'ballnode');
@@ -233,11 +233,12 @@ const place = p => p.el.style.transform = pos(p.r, p.c);
 const grid = () => { const g = Array.from({length: N}, () => Array(N).fill(null)); G.pieces.forEach(p => g[p.r][p.c] = p); return g; };
 const at = (r, c) => G.pieces.find(p => p.r === r && p.c === c);
 
+// p.s vaut true quand la pièce porte une bombe
 function setS(p, s) {
-  p.s = s; p.el.querySelectorAll('.sp').forEach(e => e.remove());
+  p.s = s ? 'bomb' : null; p.el.querySelectorAll('.sp').forEach(e => e.remove());
   if (!s) return;
-  const e = document.createElement('u'); e.className = 'sp ' + s; e.innerHTML = `<i>${SP[s].e}</i>`;
-  img(e, `assets/bonus/${SP[s].n}.png`); p.el.appendChild(e);
+  const e = document.createElement('u'); e.className = 'sp bomb'; e.innerHTML = `<i>${BOMB.e}</i>`;
+  img(e, `assets/bonus/${BOMB.n}.png`); p.el.appendChild(e);
 }
 function paint(p) {
   const e = p.el; e.className = 'piece t' + p.t; e.innerHTML = `<i>${TYPES[p.t].e}</i>`;
@@ -253,22 +254,36 @@ function startLevel(i) {
   cur = i; const L = LEVELS[i];
   G = {moves: L.moves, prog: L.goals.map(() => 0), pieces: [], busy: false, over: false, sel: null};
   show('game'); $('#board').innerHTML = '';
-    $('#lvlName').textContent = t('lvl', i + 1, catName(CATS[i].k).toLowerCase());
-  const T = [];
-  for (let r = 0; r < N; r++) { T[r] = []; for (let c = 0; c < N; c++) {
-    let t; do { t = rnd(); } while ((c > 1 && T[r][c-1] === t && T[r][c-2] === t) || (r > 1 && T[r-1][c] === t && T[r-2][c] === t));
-    T[r][c] = t; mk(r, c, t);
+  $('#lvlName').textContent = t('lvl', i + 1, catName(CATS[i].k).toLowerCase());
+  const M = [];
+  for (let r = 0; r < N; r++) { M[r] = []; for (let c = 0; c < N; c++) {
+    let k; do { k = rnd(); } while ((c > 1 && M[r][c-1] === k && M[r][c-2] === k) || (r > 1 && M[r-1][c] === k && M[r-2][c] === k));
+    M[r][c] = k; mk(r, c, k);
   } }
   if (!hasMove()) shuffle(true);
-  updHud();
+  buildGoals(); updHud();
+}
+// Objectifs : même visuel que la pièce du plateau (même couleur, même PNG)
+function buildGoals() {
+  const box = $('#goals'); box.innerHTML = '';
+  LEVELS[cur].goals.forEach(g => {
+    const d = document.createElement('span'); d.className = 'goal';
+    d.innerHTML = `<span class="gico t${g.t}"><i>${TYPES[g.t].e}</i></span><b>${g.n}</b>`;
+    img($('.gico', d), `assets/pieces/${TYPES[g.t].n}.png`);
+    box.appendChild(d);
+  });
 }
 function updHud() {
   $('#moves').textContent = G.moves;
-  $('#goals').innerHTML = LEVELS[cur].goals.map((g, i) => `<span class="goal">${TYPES[g.t].e}<b>${Math.max(0, g.n - G.prog[i])}</b></span>`).join('');
+  document.querySelectorAll('#goals .goal').forEach((d, i) => {
+    const left = Math.max(0, LEVELS[cur].goals[i].n - G.prog[i]);
+    $('b', d).textContent = left || '✓'; d.classList.toggle('done', !left);
+  });
 }
 $('#gBack').onclick = () => { if (!G || !G.busy || G.over) { if (G) G.over = true; show('home'); } };
 
-/* Détection des alignements + création des bonus */
+/* Détection des alignements + création de la bombe
+   (4 alignés, 5 alignés ou forme en L / T : tous donnent la même bombe) */
 function findRuns(g = grid()) {
   const runs = [];
   for (let a = 0; a < N; a++) for (const d of ['h', 'v']) {
@@ -279,13 +294,13 @@ function findRuns(g = grid()) {
       b = e + 1;
     }
   }
-  const cells = new Set(), bon = new Map(), cnt = new Map();
+  const cells = new Set(), bon = new Set(), cnt = new Map();
   runs.forEach(r => {
     r.cells.forEach(p => { cells.add(p); cnt.set(p, (cnt.get(p) || 0) + 1); });
-    if (r.cells.length === 4) bon.set(r.cells[1], 'wand-' + r.d);        // 4 alignés : baguette
+    if (r.cells.length === 4) bon.add(r.cells[1]);
+    if (r.cells.length >= 5) bon.add(r.cells[2]);
   });
-  cnt.forEach((n, p) => { if (n > 1) bon.set(p, 'bomb'); });             // L ou T : potion explosive
-  runs.forEach(r => { if (r.cells.length >= 5) bon.set(r.cells[2], 'star'); }); // 5 alignés : étoile
+  cnt.forEach((n, p) => { if (n > 1) bon.add(p); });
   return {cells, bon};
 }
 function hasMove() {
@@ -304,17 +319,23 @@ async function shuffle(silent) {
   G.pieces.forEach(paint); if (!silent) await sleep(400);
 }
 
-/* Effet des bonus (réactions en chaîne) */
+/* Effet de la bombe : explose la zone 3×3 autour d'elle (réactions en chaîne entre bombes) */
 function expand(set) {
   const q = [...set], g = grid();
   while (q.length) {
-    const p = q.pop(); if (!p.s) continue; let add = [];
-    if (p.s === 'wand-h') add = g[p.r];
-    else if (p.s === 'wand-v') add = g.map(row => row[p.c]);
-    else if (p.s === 'bomb') { for (let r = p.r - 1; r <= p.r + 1; r++) for (let c = p.c - 1; c <= p.c + 1; c++) if (g[r] && g[r][c]) add.push(g[r][c]); }
-    else if (p.s === 'star') { const t = rnd(); add = G.pieces.filter(x => x.t === t); }
-    add.forEach(x => { if (!set.has(x)) { set.add(x); q.push(x); } });
+    const p = q.pop(); if (!p.s) continue;
+    for (let r = p.r - 1; r <= p.r + 1; r++) for (let c = p.c - 1; c <= p.c + 1; c++) {
+      const x = g[r] && g[r][c]; if (x && !set.has(x)) { set.add(x); q.push(x); }
+    }
   }
+}
+// Petite déflagration : flash, onde dorée, étincelles et léger tremblement du plateau
+function blast(p) {
+  const B = $('#board'), b = document.createElement('div'); b.className = 'blast';
+  b.style.left = ((p.c - 1) / N * 100) + '%'; b.style.top = ((p.r - 1) / N * 100) + '%';
+  b.innerHTML = '<s class="fl"></s><s class="rg"></s>' + Array.from({length: 10}, (_, k) => `<s class="spk" style="--a:${k * 36 + 12}deg"></s>`).join('');
+  B.appendChild(b); setTimeout(() => b.remove(), 750);
+  B.classList.remove('shake'); void B.offsetWidth; B.classList.add('shake');
 }
 function gravity() {
   for (let c = 0; c < N; c++) {
@@ -329,11 +350,13 @@ async function cycle(forced) {
     if (forced) { forced.forEach(p => clear.add(p)); forced = null; }
     if (!clear.size) break;
     expand(clear);
-    m.bon.forEach((s, p) => { clear.delete(p); setS(p, s); });
+    m.bon.forEach(p => { if (!p.s) { clear.delete(p); setS(p, true); } });   // la pièce devient une bombe au lieu de disparaître
+    const booms = [...clear].filter(p => p.s);
+    booms.forEach(blast);
     clear.forEach(p => LEVELS[cur].goals.forEach((g, i) => { if (g.t === p.t) G.prog[i]++; }));
     G.pieces = G.pieces.filter(p => !clear.has(p));
     clear.forEach(p => { p.el.classList.add('pop'); setTimeout(() => p.el.remove(), 280); });
-    updHud(); await sleep(280); gravity(); await sleep(340);
+    updHud(); await sleep(booms.length ? 460 : 280); gravity(); await sleep(340);
   }
 }
 function doSwap(a, b) { [a.r, b.r] = [b.r, a.r]; [a.c, b.c] = [b.c, a.c]; place(a); place(b); }
@@ -342,13 +365,8 @@ async function swap(a, b) {
   if (G.busy || G.over) return; G.busy = true;
   doSwap(a, b); await sleep(240);
   let forced = null;
-  if (a.s || b.s) {                       // un bonus échangé s'active tout seul
-    forced = new Set([a, b].filter(p => p.s));
-    if (a.s === 'star' || b.s === 'star') {
-      const o = a.s === 'star' ? b : a, t = o.s === 'star' ? null : o.t;
-      G.pieces.forEach(p => { if (t === null || p.t === t) forced.add(p); }); forced.add(a); forced.add(b);
-    }
-  } else if (!findRuns().cells.size) { doSwap(a, b); await sleep(240); G.busy = false; return; }
+  if (a.s || b.s) forced = new Set([a, b].filter(p => p.s));   // une bombe échangée explose toute seule
+  else if (!findRuns().cells.size) { doSwap(a, b); await sleep(240); G.busy = false; return; }
   G.moves--; updHud(); await cycle(forced);
   if (G.over) return;
   if (G.prog.every((n, i) => n >= LEVELS[cur].goals[i].n)) return win();
